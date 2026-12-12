@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bureau of Copyright Enforcement — Piracy Registry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="ticker">
+    <span class="ticker__title">IND-ANTI-PIRACY // REGISTRY v2.4</span>
+    <span class="ticker__status">
+      <span>Capacity <b id="capacity">–/500</b></span>
+      <span>Incidents <b id="incidents">–</b></span>
+      <span class="sync"><i id="sync-dot" class="dot"></i><span id="sync-label">Connecting</span></span>
+    </span>
+  </header>
+
+  <main class="layout">
+    <aside class="rail">
+      <section class="panel">
+        <h2>Log incident</h2>
+        <form id="add-form" novalidate>
+          <label for="movie">Movie title</label>
+          <input id="movie" name="movie" type="text" maxlength="100" autocomplete="off" required>
+          <p id="movie-error" class="field-error" role="alert"></p>
+
+          <label for="state">Jurisdiction</label>
+          <select id="state" name="state" required><option value="">Select a state or UT</option></select>
+
+          <label for="count">Incidents</label>
+          <input id="count" name="count" type="number" min="1" value="1" required>
+
+          <button class="btn btn--primary" type="submit">Log incident</button>
+        </form>
+      </section>
+
+      <section class="panel panel--grow">
+        <div class="panel__head">
+          <h2>Compare jurisdictions</h2>
+          <button id="clear-compare" class="link" type="button">Clear</button>
+        </div>
+        <input id="state-filter" type="search" placeholder="Filter states" aria-label="Filter states">
+        <div id="state-list" class="checklist"></div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <section class="panel">
+        <div class="panel__head">
+          <h2 id="chart-title">Incidents by movie</h2>
+          <div class="tabs" role="tablist">
+            <button class="tab is-active" data-view="movie" role="tab">By movie</button>
+            <button class="tab" data-view="state" role="tab">By state</button>
+            <button class="tab" data-view="compare" role="tab">Comparison</button>
+          </div>
+        </div>
+        <div id="chart" class="chart" aria-live="polite"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Manifest</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th><button class="sort" data-key="movie">Movie title</button></th>
+                <th><button class="sort" data-key="state">Jurisdiction</button></th>
+                <th class="num"><button class="sort" data-key="count">Incidents</button></th>
+                <th class="actions">Adjust</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
