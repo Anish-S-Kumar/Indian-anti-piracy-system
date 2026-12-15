@@ -1,6 +1,7 @@
-// Application controller: owns state, wires events, calls api.js, renders with chart.js.
+// Application controller: owns state, wires events, calls api.js, renders with chart.js & effects.js.
 import { api } from './api.js';
 import { renderChart } from './chart.js';
+import { animateCount, initSpotlight } from './effects.js';
 import { $, esc, fmt, toast } from './util.js';
 
 const state = {
@@ -12,14 +13,15 @@ const state = {
 };
 
 const TITLES = { movie: 'Incidents by movie', state: 'Incidents by state', compare: 'State comparison' };
+const previousCounts = new Map();
 
-// ---------- data loading ----------
+/* ===== Data Loading ===== */
 
 async function loadStats() {
   try {
     const s = await api.stats();
-    $('#capacity').textContent = `${s.totalRecords}/${s.capacity}`;
-    $('#incidents').textContent = fmt(s.totalIncidents);
+    animateCount($('#capacity'), s.totalRecords, { format: fmt, suffix: `/${s.capacity}` });
+    animateCount($('#incidents'), s.totalIncidents, { format: fmt });
     setSync(true);
   } catch (e) {
     setSync(false);
@@ -59,12 +61,12 @@ const refreshAll = () => Promise.all([loadStats(), loadRecords(), loadChart()]);
 
 function setSync(ok) {
   $('#sync-dot').className = 'dot ' + (ok ? 'dot--ok' : 'dot--bad');
-  $('#sync-label').textContent = ok ? 'CSV + TXT synced' : 'Backend offline';
+  $('#sync-label').textContent = ok ? 'CSV synced' : 'Backend offline';
 }
 
-// ---------- rendering ----------
+/* ===== Rendering ===== */
 
-function renderTable() {
+function renderTable(skipCountAnimationForId = null) {
   $('#rows').innerHTML = state.records.length
     ? state.records.map((r) => `
       <tr data-id="${r.id}">
@@ -78,6 +80,16 @@ function renderTable() {
         </td>
       </tr>`).join('')
     : '<tr><td colspan="4" class="empty">No records yet.</td></tr>';
+
+  // Count-up table cells from their prior values (skipping optimistic +/- rows so they snap + glow).
+  state.records.forEach((r) => {
+    const cell = document.querySelector(`tr[data-id="${r.id}"] .count`);
+    if (!cell) return;
+    const prev = previousCounts.has(r.id) ? previousCounts.get(r.id) : 0;
+    cell.dataset.value = String(skipCountAnimationForId === r.id ? r.count : prev);
+    animateCount(cell, r.count, { format: fmt });
+    previousCounts.set(r.id, r.count);
+  });
 
   document.querySelectorAll('.sort').forEach((b) => {
     const active = b.dataset.key === state.sort.key;
@@ -94,14 +106,14 @@ function renderStateList() {
     .join('');
 }
 
-// ---------- actions ----------
+/* ===== Actions ===== */
 
 async function adjust(id, action) {
   const rec = state.records.find((r) => r.id === id);
   if (!rec) return;
   const previous = rec.count;
   rec.count += action === 'increase' ? 1 : -1;      // optimistic update
-  renderTable();
+  renderTable(id);
   flash(id);
   try {
     await api.adjust(id, action, 1);
@@ -109,13 +121,17 @@ async function adjust(id, action) {
     loadChart();
   } catch (e) {
     rec.count = previous;                            // roll back
-    renderTable();
+    renderTable(id);
     toast(e.message, true);
   }
 }
 
 function flash(id) {
-  document.querySelector(`tr[data-id="${id}"] .count`)?.classList.add('flash');
+  const el = document.querySelector(`tr[data-id="${id}"] .count`);
+  if (!el) return;
+  el.classList.remove('flash');
+  void el.offsetWidth;
+  el.classList.add('flash');
 }
 
 async function remove(id, button) {
@@ -127,6 +143,7 @@ async function remove(id, button) {
   }
   try {
     await api.remove(id);
+    previousCounts.delete(id);
     toast('Record expunged.');
     refreshAll();
   } catch (e) {
@@ -158,7 +175,7 @@ function showMovieError() {
   $('#movie-error').textContent = !v.trim() ? 'Movie title is required.' : v.includes(',') ? 'Commas are not allowed in titles.' : '';
 }
 
-// ---------- wiring ----------
+/* ===== Event Wiring & Init ===== */
 
 function bindEvents() {
   $('#add-form').addEventListener('submit', submitForm);
@@ -195,6 +212,7 @@ function setView(view) {
 
 async function init() {
   bindEvents();
+  initSpotlight();
   try {
     state.states = await api.states();
     $('#state').insertAdjacentHTML('beforeend', state.states.map((s) => `<option>${esc(s)}</option>`).join(''));
