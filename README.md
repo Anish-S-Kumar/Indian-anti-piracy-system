@@ -1,30 +1,33 @@
 # Piracy Tracker — Bureau of Copyright Enforcement
 
-Spring Boot REST API + vanilla JS frontend. The frontend never touches files; the backend is the single source of truth and writes `piracy_data.csv` and `piracy_records.txt`.
+Spring Boot REST API + vanilla JS frontend. The frontend never touches files; the single-file backend is the single source of truth and persists all records in `backend/data/piracy_data.csv`.
 
 ```
 piracy-tracker/
-├── backend/                         Spring Boot 3 (Java 17, Maven)
-│   └── src/main/java/com/piracytracker/
-│       ├── PiracyTrackerApplication.java
-│       ├── config/       WebConfig            CORS for the frontend
-│       ├── constants/    IndianStates         36 valid states / UTs
-│       ├── controller/   PiracyController     HTTP endpoints only
-│       ├── service/      PiracyService        business rules, sorting, analytics
-│       ├── repository/   CsvRecordRepository  CSV + TXT persistence
-│       ├── model/        MovieRecord, AnalysisItem
-│       ├── dto/          request / response shapes + validation
-│       └── exception/    ApiException, GlobalExceptionHandler  ({"error": "..."})
-└── frontend/                        no build step, no dependencies
+├── backend/                               Spring Boot 3 (Java 17, Maven)
+│   ├── pom.xml
+│   ├── data/
+│   │   └── piracy_data.csv                external CSV data store (Id,Movie,State,Count)
+│   └── src/main/
+│       ├── java/com/piracytracker/
+│       │   └── PiracyTrackerApplication.java   single-file backend (config, constants, models,
+│       │                                       DTOs, exceptions, CSV repository, service, controller)
+│       └── resources/
+│           └── application.properties     port, data-dir, and CORS origins
+└── frontend/                              no build step, no external dependencies
     ├── index.html
-    ├── server.js                    tiny Node static server (port 3000)
-    ├── css/styles.css
+    ├── package.json
+    ├── server.js                          tiny Node static server (port 3000)
+    ├── css/
+    │   ├── theme.css                      dark-teal design tokens, gradients, glows, radii
+    │   └── styles.css                     glass panels, chart, manifest table, responsive layout
     └── js/
-        ├── config.js                API base URL
-        ├── api.js                   all fetch calls
-        ├── chart.js                 histogram renderer
-        ├── util.js                  DOM helpers, toast
-        └── main.js                  state, events, rendering
+        ├── config.js                      API base URL
+        ├── api.js                         all fetch calls
+        ├── chart.js                       animated histogram renderer + glass tooltips
+        ├── effects.js                     cursor spotlight (--mx/--my) and count-up numbers
+        ├── util.js                        DOM helpers, toast
+        └── main.js                        state, events, rendering
 ```
 
 ## Run
@@ -34,9 +37,11 @@ piracy-tracker/
 cd backend && mvn spring-boot:run
 
 # Terminal 2 — UI on :3000
-cd frontend && npm start
+cd frontend && node server.js
 ```
-Open http://localhost:3000. Data files are created in `backend/data/`.
+*(You can also use `npm start` in `frontend/` if PowerShell script execution is enabled.)*
+
+Open **http://localhost:3000**. Data is persisted in `backend/data/piracy_data.csv`.
 
 ## API
 
