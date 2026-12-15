@@ -1,0 +1,14 @@
+com\piracytracker\MovieRecord.class
+com\piracytracker\AdjustCountRequest.class
+com\piracytracker\ApiException.class
+com\piracytracker\GlobalExceptionHandler.class
+com\piracytracker\PiracyTrackerApplication.class
+com\piracytracker\IndianStates.class
+com\piracytracker\WebConfig.class
+com\piracytracker\StatsResponse.class
+com\piracytracker\PiracyService.class
+com\piracytracker\CompareResult.class
+com\piracytracker\CsvRecordRepository.class
+com\piracytracker\CreateRecordRequest.class
+com\piracytracker\AnalysisItem.class
+com\piracytracker\PiracyController.class
